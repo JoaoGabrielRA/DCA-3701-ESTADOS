@@ -343,3 +343,27 @@ def test_exercicio_4_questao_2_seguidor_possivel_com_os_quatro_polos():
     perto(seguidor["alocacao"]["controle"]["determinante"], -768, 1e-6)
     conferir_alocacao(seguidor["polosObtidos"], "0.5±0.5i, -0.5±0.5i", 1e-5)
     perto(seguidor["ganhoEstatico"], 1, 1e-9)
+
+
+def test_exercicio_4_questao_1_seguidor_pela_secao_7_18():
+    projeto = projetar({"fonte": "transferencia", "dominio": "discretizar", "periodo": 1, "numerador": [3, -2],
+                        "denominador": [1, 1, 0], "forma": "controlavel", "objetivo": "seguidor",
+                        "polosSeguidor": ip("0.5±0.2i, -0.1")})
+    apostila = projeto["seguidor"]["apostila"]
+    assert apostila["viavel"]
+    e = math.exp(-1)
+    assert np.allclose(apostila["aumentado"]["a"], [[1, 1 - e, e], [0, e, 1 - e], [0, 0, 0]], atol=1e-9)
+    assert np.allclose(apostila["aumentado"]["b"], [[0], [0], [1]])
+    assert np.allclose(apostila["k2"], [[2.1576, 1.5298]], atol=1e-4)
+    perto(apostila["k1"], -0.2523, 1e-4)
+    conferir_alocacao(apostila["polosObtidos"], "0.5±0.2i, -0.1", 1e-6)
+    perto(apostila["ganhoEstatico"], 1, 1e-9)
+    # o K̂ com o sinal da disciplina reproduz os números do gabarito, mas não aloca os polos
+    assert np.allclose(apostila["k2Trocado"], [[-0.1576, 0.4702]], atol=1e-4)
+    perto(apostila["k1Trocado"], 0.2523, 1e-4)
+    assert max(abs(polo) for polo in apostila["polosTrocados"]) > 1
+
+
+def test_seguidor_continuo_nao_usa_a_secao_7_18():
+    projeto = projetar({**matrizes([[-2]], [[1]], [[1]]), "objetivo": "seguidor", "polosSeguidor": ip("-3, -4")})
+    assert projeto["seguidor"]["apostila"] is None

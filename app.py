@@ -139,6 +139,8 @@ def escolha(nome, rotulo):
 def previa_da_planta():
     variavel = dominio_de(st.session_state.dominio)["variavel"]
     if st.session_state.fonte == "transferencia":
+        if st.session_state.dominio == "discretizar":
+            variavel = "s"  # a G informada é a contínua; a discreta só existe depois do passo da discretização
         num = interpretar_polinomio(st.session_state.numerador)
         den = interpretar_polinomio(st.session_state.denominador)
         if num is None or den is None:

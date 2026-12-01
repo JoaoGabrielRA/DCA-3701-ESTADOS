@@ -442,6 +442,65 @@ def passo_seguidor(doc, projeto):
                   f"O ganho estático vale ${ganho}$: o integrador zera o erro de regime para a entrada em degrau, "
                   "sem precisar de ganho de pré-alimentação.")
 
+    if seguidor.get("apostila"):
+        doc.separador()
+        doc.paragrafo("**Pela seção 7.18 da apostila: estado aumentado com $u(k)$**")
+        _bloco_da_apostila(doc, seguidor["apostila"], projeto["sistema"]["ordem"], dominio)
+
+
+def _bloco_da_apostila(doc, apostila, ordem, dominio):
+    variavel = dominio["variavel"]
+    doc.paragrafo("A apostila monta o seguidor discreto de outro jeito: com $v(k) = v(k-1) + r(k) - y(k)$ e "
+                  "$u(k) = -\\mathbf{k}_2\\mathbf{x}(k) + k_1 v(k)$, o terceiro estado passa a ser o próprio controle, "
+                  "$\\hat{\\xi}(k) = \\begin{bmatrix} \\mathbf{x}_e(k) \\\\ u_e(k) \\end{bmatrix}$, e o par aumentado "
+                  "fica:")
+    doc.formula("\\hat{\\mathbf{G}} = \\begin{bmatrix} \\mathbf{G} & \\mathbf{H} \\\\ \\mathbf{0} & 0 \\end{bmatrix}, "
+                "\\qquad \\hat{\\mathbf{H}} = \\begin{bmatrix} \\mathbf{0} \\\\ 1 \\end{bmatrix}")
+    doc.formula(f"\\hat{{\\mathbf{{G}}}} = {ML(apostila['aumentado']['a'])}, \\qquad "
+                f"\\hat{{\\mathbf{{H}}}} = {ML(apostila['aumentado']['b'])}")
+    if not apostila["viavel"]:
+        doc.aviso("erro", apostila["motivo"])
+        return
+
+    alocacao = apostila["alocacao"]
+    doc.separador()
+    doc.formula(f"\\hat{{\\mathbf{{W}}}}_c = {ML(alocacao['controle']['matriz'])}, \\qquad "
+                f"\\det \\hat{{\\mathbf{{W}}}}_c = {N(alocacao['controle']['determinante'])} \\ne 0")
+    doc.formula(f"q_c({variavel}) = {polinomio_latex(alocacao['desejado'], variavel)}")
+    doc.formula(f"q_c(\\hat{{\\mathbf{{G}}}}) = {ML(alocacao['avaliacao']['total'])}")
+    doc.paragrafo("Ackermann como na apostila, com $w(k) = -\\hat{\\mathbf{K}}\\hat{\\xi}(k)$:")
+    doc.formula(f"\\hat{{\\mathbf{{K}}}} = {_seletor_linha(ordem + 1)}\\,\\hat{{\\mathbf{{W}}}}_c^{{-1}} "
+                f"q_c(\\hat{{\\mathbf{{G}}}}) = {ML(apostila['ganhoAumentado'])}")
+    doc.separador()
+    doc.paragrafo("Os ganhos saem de (7.48):")
+    doc.formula("[\\mathbf{k}_2 \\;\\; k_1] = \\left(\\hat{\\mathbf{K}} + [\\mathbf{0} \\;\\; 1]\\right)"
+                "\\begin{bmatrix} \\mathbf{G} - \\mathbf{I} & \\mathbf{H} \\\\ \\mathbf{CG} & \\mathbf{CH} "
+                "\\end{bmatrix}^{-1}")
+    doc.formula(f"\\begin{{bmatrix}} \\mathbf{{G}} - \\mathbf{{I}} & \\mathbf{{H}} \\\\ \\mathbf{{CG}} & "
+                f"\\mathbf{{CH}} \\end{{bmatrix}} = {ML(apostila['juncao'])}, \\qquad (\\cdot)^{{-1}} = "
+                f"{ML(apostila['juncaoInversa'])}")
+    doc.formula(f"\\mathbf{{k}}_2 = {ML(apostila['k2'])}, \\qquad k_1 = {N(apostila['k1'])}")
+    sinal = "-" if apostila["k1"] < 0 else "+"
+    doc.aviso("sucesso", f"**Lei de controle (7.44):** $u(k) = -{ML(apostila['k2'])}\\mathbf{{x}}(k) {sinal} "
+                         f"{N(abs(apostila['k1']))}\\,v(k)$.")
+    doc.paragrafo("Conferência pela matriz dinâmica de (7.46):")
+    doc.formula(f"\\begin{{bmatrix}} \\mathbf{{G}} & \\mathbf{{H}} \\\\ \\mathbf{{k}}_2 - \\mathbf{{k}}_2\\mathbf{{G}} "
+                f"- k_1\\mathbf{{CG}} & 1 - \\mathbf{{k}}_2\\mathbf{{H}} - k_1\\mathbf{{CH}} \\end{{bmatrix}} = "
+                f"{ML(apostila['malhaFechada'])}")
+    doc.formula(lista_de_polos_latex(apostila["polosObtidos"], variavel))
+    if apostila["ganhoEstatico"] is not None:
+        doc.formula(f"\\frac{{y(\\infty)}}{{r}} = {fixo_latex(apostila['ganhoEstatico'], 6)}")
+
+    doc.separador()
+    doc.paragrafo("**Cuidado com o sinal de $\\hat{\\mathbf{K}}$.** Se em (7.48) entrar o $\\hat{\\mathbf{K}}$ da convenção "
+                  "$u = \\mathbf{K}\\mathbf{x}$ da disciplina, $-[0 \\; \\dots \\; 1]\\hat{\\mathbf{W}}_c^{-1}"
+                  "q_c(\\hat{\\mathbf{G}})$, os ganhos saem:")
+    doc.formula(f"\\mathbf{{k}}_2 = {ML(apostila['k2Trocado'])}, \\qquad k_1 = {N(apostila['k1Trocado'])}")
+    doc.formula(lista_de_polos_latex(apostila["polosTrocados"], variavel))
+    doc.aviso("atencao", "Com esses ganhos a matriz de (7.46) não tem os polos pedidos. A fórmula (7.48) foi deduzida "
+                         "para $w(k) = -\\hat{\\mathbf{K}}\\hat{\\xi}(k)$, então o $\\hat{\\mathbf{K}}$ que entra nela é o "
+                         "da apostila, sem o sinal de menos.")
+
 
 # Passo: verificação no tempo ----------------------------------------------------
 
